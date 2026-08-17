@@ -145,8 +145,8 @@ export default function HomeContainer() {
   }, [view]);
 
   // Handle Chat Submit
-  const handleChatSubmit = async (e: React.FormEvent, customMsg?: string) => {
-    e.preventDefault();
+  const handleChatSubmit = async (e: React.FormEvent | null, customMsg?: string) => {
+    e?.preventDefault();
     const textToSend = customMsg || chatInput;
     if (!textToSend.trim()) return;
 
@@ -426,8 +426,10 @@ export default function HomeContainer() {
         {/* Profile / Bottom Details */}
         <div className="border-t border-slate-100 pt-4">
           <div className="flex items-center space-x-3 p-2 bg-slate-50 rounded-xl mb-3">
-            <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold">
-              {view === 'student' ? 'AM' : 'ST'}
+            <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs">
+              {view === 'student'
+                ? (userName || student?.name || 'S').split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()
+                : 'ST'}
             </div>
             <div className="overflow-hidden">
               <p className="text-sm font-semibold truncate text-slate-800">
