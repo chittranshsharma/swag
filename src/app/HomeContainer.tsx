@@ -433,10 +433,10 @@ export default function HomeContainer() {
             </div>
             <div className="overflow-hidden">
               <p className="text-sm font-semibold truncate text-slate-800">
-              {view === 'student' ? (userName || student?.name || 'Student') : 'Staff Admin'}
-            </p>
+                {view === 'student' ? (userName || 'Student') : 'Staff Admin'}
+              </p>
               <p className="text-xs text-slate-500 truncate">
-                {view === 'student' ? (student?.email || `${(userName || 'student').toLowerCase().replace(' ', '.')}@university.edu`) : 'Admin Portal'}
+                {view === 'student' ? 'Nova Residency Resident' : 'Admin Portal'}
               </p>
             </div>
           </div>
