@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import LandingPage from './LandingPage';
 import { 
   LayoutDashboard, 
@@ -27,6 +27,12 @@ import {
 export default function HomeContainer() {
   const [view, setView] = useState<'landing' | 'student' | 'staff'>('landing');
   const [activeTab, setActiveTab] = useState<'dashboard' | 'chat' | 'complaints' | 'maintenance' | 'room' | 'facilities' | 'history'>('dashboard');
+
+  // Name prompt state
+  const [userName, setUserName] = useState('');
+  const [nameInput, setNameInput] = useState('');
+  const [showNamePrompt, setShowNamePrompt] = useState(false);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   
   // Data State
   const [student, setStudent] = useState<any>(null);
@@ -36,10 +42,8 @@ export default function HomeContainer() {
   const [facilities, setFacilities] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   
-  // Chat State
-  const [messages, setMessages] = useState<any[]>([
-    { role: 'assistant', content: 'Hello Alex! I am HostelOS AI. How can I help you with your room B-204, facilities, or maintenance requests today?' }
-  ]);
+  // Chat State — initialised after name is known
+  const [messages, setMessages] = useState<any[]>([]);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
 
@@ -58,6 +62,30 @@ export default function HomeContainer() {
 
   // Notifications drawer
   const [showNotifications, setShowNotifications] = useState(false);
+
+  // When view switches to student, show name prompt if no name yet
+  const enterStudentView = () => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('hostelOS_name') : '';
+    if (saved) {
+      setUserName(saved);
+      setMessages([{ role: 'assistant', content: `Hello ${saved}! I am HostelOS AI. How can I help you with your room B-204, facilities, or maintenance requests today?` }]);
+      setView('student');
+    } else {
+      setShowNamePrompt(true);
+      setTimeout(() => nameInputRef.current?.focus(), 100);
+    }
+  };
+
+  const submitName = (e: React.FormEvent) => {
+    e.preventDefault();
+    const n = nameInput.trim();
+    if (!n) return;
+    setUserName(n);
+    if (typeof window !== 'undefined') localStorage.setItem('hostelOS_name', n);
+    setMessages([{ role: 'assistant', content: `Hello ${n}! I am HostelOS AI. How can I help you with your room, facilities, or maintenance requests today?` }]);
+    setShowNamePrompt(false);
+    setView('student');
+  };
 
   // Load Initial Student Data
   const loadStudentData = async () => {
@@ -132,7 +160,7 @@ export default function HomeContainer() {
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: updatedMessages })
+        body: JSON.stringify({ messages: updatedMessages, userName })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
@@ -251,10 +279,52 @@ export default function HomeContainer() {
     }
   };
 
+  if (showNamePrompt) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4">
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 w-full max-w-md shadow-2xl">
+          <div className="flex items-center space-x-3 mb-6">
+            <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white">H</div>
+            <div>
+              <span className="font-bold text-white text-lg">HostelOS</span>
+              <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded ml-1 border border-indigo-500/20">AI</span>
+            </div>
+          </div>
+          <h2 className="text-2xl font-bold text-white mb-1">Welcome to Nova Residency</h2>
+          <p className="text-slate-400 text-sm mb-6">Please enter your name to personalise your experience.</p>
+          <form onSubmit={submitName} className="space-y-4">
+            <input
+              ref={nameInputRef}
+              type="text"
+              placeholder="Your full name (e.g. Alex Morgan)"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              className="w-full bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              required
+            />
+            <button
+              type="submit"
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition-colors text-sm"
+            >
+              Enter Student Portal →
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNamePrompt(false)}
+              className="w-full text-slate-500 hover:text-slate-300 text-xs py-1 transition-colors"
+            >
+              Back to Landing Page
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   if (view === 'landing') {
     return (
       <LandingPage 
-        onEnterStudent={() => setView('student')} 
+        onEnterStudent={enterStudentView} 
         onEnterStaff={() => setView('staff')} 
       />
     );
@@ -361,17 +431,17 @@ export default function HomeContainer() {
             </div>
             <div className="overflow-hidden">
               <p className="text-sm font-semibold truncate text-slate-800">
-                {view === 'student' ? (student?.name || 'Alex Morgan') : 'Staff Admin'}
-              </p>
+              {view === 'student' ? (userName || student?.name || 'Student') : 'Staff Admin'}
+            </p>
               <p className="text-xs text-slate-500 truncate">
-                {view === 'student' ? (student?.email || 'alex.morgan@uni.edu') : 'Admin Portal'}
+                {view === 'student' ? (student?.email || `${(userName || 'student').toLowerCase().replace(' ', '.')}@university.edu`) : 'Admin Portal'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center space-x-2">
             <button 
-              onClick={() => setView(view === 'student' ? 'staff' : 'student')}
+              onClick={() => view === 'student' ? setView('staff') : enterStudentView()}
               className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2.5 rounded-lg transition-colors duration-150"
             >
               Switch to {view === 'student' ? 'Staff' : 'Student'}
@@ -453,8 +523,8 @@ export default function HomeContainer() {
             <div className="space-y-8">
               {/* Greetings */}
               <div>
-                <h2 className="text-2xl font-bold text-slate-900">Good afternoon, Alex.</h2>
-                <p className="text-slate-500 text-sm mt-1">How can HostelOS help you today?</p>
+                <h2 className="text-2xl font-bold text-slate-900">Good afternoon, {userName || 'there'}.</h2>
+              <p className="text-slate-500 text-sm mt-1">How can HostelOS help you today?</p>
               </div>
 
               {/* STATS ROW */}

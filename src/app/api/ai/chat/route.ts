@@ -5,13 +5,13 @@ import { db } from '@/lib/db';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { messages } = body;
+    const { messages, userName } = body;
 
     if (!messages || !Array.isArray(messages)) {
       return NextResponse.json({ error: 'Messages array is required' }, { status: 400 });
     }
 
-    const reply = await askAI(messages);
+    const reply = await askAI(messages, userName || 'Student');
 
     // Look for special ```action JSON blocks to automatically trigger DB creations
     const actionRegex = /```action\s*([\s\S]*?)\s*```/;
